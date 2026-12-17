@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Absences · EduGest</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="scolarite.js"></script>
+    <script src="api.js"></script>
+    <script src="ui.js"></script>
+</head>
+<body class="school" data-page="absences.html">
+    <div class="workspace">
+        <main class="stack management">
+            <div class="toolbar page-title">
+                <h1>Absences <span id="nombre" class="badge"></span></h1>
+                <button type="button" class="btn" id="ajouter" disabled>
+                    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg>
+                    Ajouter une absence
+                </button>
+            </div>
+            <div id="attente" role="status"><span class="spinner"></span> Chargement…</div>
+            <div class="card toolbar" id="echec" hidden>
+                <p class="error" id="message-echec" role="alert"></p>
+                <button class="btn secondary" id="reessayer">Réessayer</button>
+            </div>
+            <section class="card register" id="registre" aria-label="Liste des absences" hidden>
+                <div class="filters">
+                    <div class="input-icon">
+                        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+                        <input id="recherche" type="search" aria-label="Rechercher" placeholder="Nom, prénom, CNE ou e-mail…">
+                    </div>
+                    <select id="filtre-matiere" aria-label="Filtrer par matière">
+                        <option value="">Toutes les matières</option>
+                    </select>
+                    <select id="filtre-complement" aria-label="Filtrer par justification">
+                        <option value="">Tous les statuts</option>
+                        <option value="true">Justifiées</option>
+                        <option value="false">Non justifiées</option>
+                    </select>
+                </div>
+                <div class="history-heading">
+                    <h2>Historique</h2>
+                    <div class="actions" role="status">
+                        <span class="badge success" id="justifiees"></span>
+                        <span class="badge danger" id="non-justifiees"></span>
+                    </div>
+                </div>
+                <div class="table-wrap">
+                    <table class="records">
+                        <thead><tr><th scope="col">Étudiant</th><th scope="col">Matière</th><th scope="col">Date</th><th scope="col">Statut</th><th scope="col">Actions</th></tr></thead>
+                        <tbody id="liste"></tbody>
+                    </table>
+                </div>
+                <div class="empty" id="vide" hidden>
+                    <p id="aucun"></p>
+                    <button class="btn secondary" type="button" id="reset">Réinitialiser les filtres</button>
+                </div>
+                <div class="pagination" id="pagination">
+                    <span id="intervalle" role="status"></span>
+                    <div class="actions">
+                        <button class="icon-button" id="precedent" aria-label="Page précédente">
+                            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg>
+                        </button>
+                        <span id="numero"></span>
+                        <button class="icon-button" id="suivant" aria-label="Page suivante">
+                            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+                        </button>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <dialog id="edition" aria-labelledby="titre-edition">
+        <form class="stack" novalidate>
+            <h2 id="titre-edition">Ajouter une absence</h2>
+            <fieldset class="fields">
+                <div class="field wide">
+                    <label for="student">Étudiant</label>
+                    <select name="student" id="student" required autofocus>
+                        <option value="">Choisissez un étudiant</option>
+                    </select>
+                </div>
+                <div class="field wide">
+                    <label for="subject">Matière</label>
+                    <select name="subject" id="subject" required>
+                        <option value="">Choisissez une matière</option>
+                    </select>
+                </div>
+                <div class="field">
+                    <label for="dateAbsence">Date de l’absence</label>
+                    <input type="date" name="date" id="dateAbsence" required>
+                </div>
+                <div class="field">
+                    <label for="justifiee">Justification</label>
+                    <select id="justifiee" name="justifiee" required>
+                        <option value="false">Non justifiée</option>
+                        <option value="true">Justifiée</option>
+                    </select>
+                </div>
+            </fieldset>
+            <p class="error" role="alert" hidden></p>
+            <div class="actions">
+                <button type="button" class="btn secondary">Annuler</button>
+                <button type="submit" class="btn">Enregistrer</button>
+            </div>
+        </form>
+    </dialog>
+    <script>
+        initialiserInterface();
+        let etudiants = [];
+        let matieres = [];
+        let historique = [];
+        const suivi = preparerSuivi(afficher);
+
+        const gestion = preparerGestion(
+            () => Promise.all([api.getStudents(), api.getSubjects(), api.getAbsences()]),
+            ([inscrits, cours, absences]) => {
+                etudiants = inscrits;
+                matieres = cours;
+                suivi.initialiser(etudiants, matieres);
+                // Les relations sont stockées sous forme d’identifiants dans l’API.
+                historique = absences.map(a => ({
+                    ...a,
+                    date: a.date.slice(0, 10),
+                    etudiant: etudiants.find(e => e._id === a.student),
+                    matiere: matieres.find(m => m._id === a.subject)
+                }));
+                historique.sort((a, b) => b.date.localeCompare(a.date));
+                afficher();
+            }
+        );
+
+        function correspond(a) {
+            const statut = suivi.autre.value;
+            return (!suivi.filtre.value || a.subject === suivi.filtre.value)
+                && (!statut || statut === String(a.justifiee))
+                && (a.etudiant ? suivi.correspond(a.etudiant) : !parId("recherche").value);
+        }
+
+        function afficher() {
+            const selection = historique.filter(correspond);
+            const justifiees = selection.filter(a => a.justifiee).length;
+            const autres = selection.length - justifiees;
+            parId("nombre").textContent = historique.length;
+            parId("justifiees").textContent = justifiees + (justifiees > 1 ? " justifiées" : " justifiée");
+            parId("non-justifiees").textContent = autres + (autres > 1 ? " non justifiées" : " non justifiée");
+            let message = historique.length ? "Aucune absence ne correspond aux filtres." : "Aucune absence enregistrée.";
+            if (!etudiants.length || !matieres.length) message = "Ajoutez d’abord un étudiant et une matière.";
+
+            for (const a of suivi.paginer(selection, message)) {
+                const ligne = parId("liste").insertRow();
+                const e = a.etudiant;
+                const nom = e ? e.prenom + " " + e.nom : "Étudiant supprimé";
+                const matiere = a.matiere?.nom || "Matière supprimée";
+                const date = new Date(a.date + "T12:00:00").toLocaleDateString("fr-FR");
+                const libelle = nom + " · " + matiere + " · " + date;
+                const cellule = ligne.insertCell();
+                if (e) {
+                    const avatar = creerElement("span", "avatar", (e.prenom[0] + e.nom[0]).toUpperCase());
+                    avatar.setAttribute("aria-hidden", "true");
+                    cellule.append(avatar, identiteEtudiant(e));
+                } else cellule.textContent = nom;
+                ligne.insertCell().textContent = matiere;
+                ligne.insertCell().textContent = date;
+                const statut = a.justifiee ? "Justifiée" : "Non justifiée";
+                ligne.insertCell().append(creerElement("span", a.justifiee ? "badge success" : "badge danger", statut));
+                ligne.insertCell().append(actionsLigne(libelle,
+                    () => ouvrirAbsence(a),
+                    () => gestion.confirmer("Absence · " + libelle, () => api.deleteAbsence(a._id), false)
+                ));
+            }
+        }
+
+        function reglerDate() {
+            const etudiant = etudiants.find(e => e._id === parId("student").value);
+            parId("dateAbsence").min = etudiant?.dateInscription.slice(0, 10) || "";
+        }
+
+        function ouvrirAbsence(absence) {
+            const choix = etudiants.filter(suivi.correspond);
+            const valeurs = absence || {
+                student: choix.length === 1 ? choix[0]._id : "",
+                subject: suivi.filtre.value,
+                date: new Date().toLocaleDateString("sv-SE"),
+                justifiee: suivi.autre.value || "false"
+            };
+            gestion.ouvrir(absence ? "Modifier l’absence" : "Ajouter une absence", valeurs, async data => {
+                const etudiant = etudiants.find(e => e._id === data.student);
+                if (!etudiant || !data.subject) throw new Error("Sélectionnez un étudiant et une matière.");
+                if (!data.date) throw new Error("Indiquez la date de l’absence.");
+                if (data.date < etudiant.dateInscription.slice(0, 10)) {
+                    throw new Error("La date de l’absence précède l’inscription de cet étudiant.");
+                }
+                if (!["true", "false"].includes(data.justifiee)) throw new Error("Sélectionnez une justification.");
+                data.justifiee = data.justifiee === "true";
+                if (absence) await api.updateAbsence(absence._id, data);
+                else await api.addAbsence(data);
+                if (!correspond({ ...data, etudiant })) suivi.reinitialiser();
+                else if (!absence) suivi.premierePage();
+            });
+            reglerDate();
+        }
+
+        parId("student").onchange = reglerDate;
+        parId("ajouter").onclick = () => ouvrirAbsence();
+    </script>
+</body>
+</html>

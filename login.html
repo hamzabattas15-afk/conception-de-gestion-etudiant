@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Connexion · EduGest</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="scolarite.js"></script>
+    <script src="api.js"></script>
+    <script src="ui.js"></script>
+</head>
+<body class="auth-page">
+    <aside class="welcome">
+        <div class="brand">
+          <svg viewBox="0 0 40 40" fill="none" aria-hidden="true">
+            <path fill="#85e5c3" d="M1 8q10 0 17 6v23Q11 31 1 31z"/>
+            <path fill="#fff" d="M39 8q-10 0-17 6v23q7-6 17-6z"/>
+            <path fill="#ffcd82" d="m20 1 6 5-6 5-6-5z"/>
+          </svg>
+          EduGest
+        </div>
+        <p>La gestion scolaire,<br><em>simplifiée.</em></p>
+
+        <!-- Illustration du campus, dessinée en SVG pour fonctionner hors connexion. -->
+        <svg class="campus" viewBox="0 0 720 465" fill="none" aria-hidden="true">
+          <defs>
+            <linearGradient id="sky" x2="0" y2="1">
+              <stop stop-color="#63c8b3" stop-opacity="0"/>
+              <stop offset="1" stop-color="#63c8b3" stop-opacity=".44"/>
+            </linearGradient>
+            <pattern id="tiles" width="14" height="14" patternUnits="userSpaceOnUse">
+              <path d="m0 7 7-7 7 7-7 7Z" stroke="#ffd59d" stroke-width="2"/>
+            </pattern>
+            <g id="arch">
+              <path d="M0 85V29Q-4 11 18 0Q40 11 36 29V85" fill="var(--vitre, #1c6668)"/>
+              <path d="M0 85V29Q-4 11 18 0Q27 5 29 8Q5 15 9 34V85" fill="#123d46"/>
+              <path d="M18 26v59M0 44h36" stroke="var(--cadre, #97cebb)" stroke-width="2"/>
+            </g>
+            <g id="wing">
+              <path fill="var(--mur, #ffdfaf)" d="M0 0h252v176H0z"/>
+              <path fill="var(--ombre-mur, #ecaa78)" d="M0 0h252v18H0zM0 129h252v47H0z"/>
+              <path fill="var(--frise, #ef9162)" d="M0 130h252v16H0z"/>
+              <path fill="url(#tiles)" d="M0 130h252v16H0z"/>
+              <path fill="#64c6a6" d="M-12 0 6-22h233l22 22z"/>
+              <path stroke="#196661" stroke-width="7" d="M-12 1h272"/>
+              <use href="#arch" x="20" y="32"/><use href="#arch" x="78" y="32"/>
+              <use href="#arch" x="136" y="32"/><use href="#arch" x="194" y="32"/>
+            </g>
+            <g id="palm">
+              <path d="M4 0Q-14 100 10 215H-9Q-23 96-2 0" fill="#124548"/>
+              <path d="M0 1Q-57-39-94 34Q-62 11-40 13l10-9-4 9Q-8 7 0 1
+                       M0 0Q18-62 89-19L60-21 49-25 53-19Q20-17 0 0
+                       M0 0Q-40-72-83-33Q-38-30 0 0M0 1Q47-19 71 49Q39 20 0 1" fill="#329888"/>
+              <path d="M0 0Q-52-5-53 65L-27 30l2-13 3 9Z
+                       M-2 0Q37-10 34 67L22 48l-3-22-3 14Z
+                       M-4 1Q-21-48 30-69L9-35 2-31 8-30Z" fill="#0e5654"/>
+            </g>
+            <g id="bush" fill="#0d494b">
+              <circle r="47"/><circle cx="49" cy="15" r="38"/><circle cx="-43" cy="19" r="32"/>
+            </g>
+          </defs>
+          <path fill="url(#sky)" d="M0 0h720v465H0z"/>
+          <g class="night-sky" fill="#d2f3fc">
+            <path d="M520 42a60 60 0 1 0 62 87 58 58 0 0 1-62-87Z"/>
+            <path id="etoile" d="M0-9 2-2 9 0 2 2 0 9-2 2-9 0-2-2Z" transform="translate(162 98)"/>
+            <use href="#etoile" x="88" y="-47"/><use href="#etoile" x="480" y="-26"/>
+            <use href="#etoile" x="257" y="11"/><use href="#etoile" x="164" y="44"/>
+            <circle cx="99" cy="70" r="2"/><circle cx="218" cy="116" r="2.5"/>
+            <circle cx="193" cy="47" r="2"/><circle cx="52" cy="133" r="3"/>
+            <circle cx="670" cy="118" r="2.5"/><circle cx="444" cy="63" r="2"/>
+            <circle cx="575" cy="66" r="3"/><circle cx="287" cy="95" r="2"/>
+          </g>
+          <g class="day-sky" stroke="#d6f6de" stroke-width="2.5" stroke-linecap="round">
+            <circle cx="487" cy="145" r="101" fill="#ffcc80" stroke="none"/>
+            <circle cx="487" cy="145" r="117" stroke="#ffdfab" stroke-width="1" opacity=".3"/>
+            <path d="M171 87q10-1 17 9 4-10 15-13m14-19q7 0 12 6 3-7 11-9m-10 49q7 0 11 6 4-8 11-9"/>
+            <path opacity=".45" d="M0 137h113m-34 11h92m410-38h139m-65-10h-50M409 82h65"/>
+          </g>
+          <path fill="#429789" d="M0 210q145-128 360 22 211-138 360-53v286H0Z"/>
+          <path fill="#227975" d="M0 200q130 1 334 97 260-15 386-102v270H0Z"/>
+          <use href="#wing" x="49" y="246"/><use href="#wing" x="419" y="246"/>
+          <path fill="#d48b5c" d="M437 238h55v184h-55zM261 165h180v257H261z"/>
+          <path fill="#ffedc8" d="M281 165h160v257H281z"/>
+          <path fill="#e59462" d="M261 158h180v18H261zM261 258h180v16H261z"/>
+          <path fill="url(#tiles)" d="M261 258h180v16H261z"/>
+          <path d="M249 158 353 83l100 75Z" fill="#52b994"/>
+          <path d="m249 158 104-75-52 75Z" fill="#208574"/>
+          <path d="M249 158h204" stroke="#125957" stroke-width="8"/>
+          <path stroke="#ffc47a" stroke-width="4" d="M353 84V58"/>
+          <circle cx="353" cy="59" r="5" fill="#ffc47a"/>
+          <circle cx="361" cy="216" r="29" fill="#fff9e8" stroke="#186461" stroke-width="5"/>
+          <path d="M361 199v18l13 6" stroke="#164d51" stroke-linecap="round" stroke-width="4"/>
+          <path d="M308 423v-66q-6-44 53-70 59 26 53 70v66" fill="#e39c6e"/>
+          <path d="M318 423v-66q-4-37 43-60 47 23 43 60v66" fill="#113f45"/>
+          <path d="M330 423v-62q-2-28 31-46 33 18 31 46v62" fill="#226b67"/>
+          <path d="M361 316v108m-31-62h62" stroke="#103d42" stroke-width="4"/>
+          <path fill="#ffdda7" d="M295 410h132v13H295zM268 433h185v13H268z"/>
+          <path fill="#de956e" d="M282 422h157v12H282zM243 445h234v20H243z"/>
+          <use href="#palm" transform="translate(104 186) scale(1.24)"/>
+          <use href="#palm" transform="translate(617 226) scale(-1 1)"/>
+          <use href="#bush" x="113" y="418"/><use href="#bush" x="596" y="423"/>
+          <path d="M0 357Q72 370 118 434q91-54 153 31H0ZM720 360q-49 2-100 76-110-51-151 29h251Z" fill="#0a333c"/>
+          <path d="M0 408l105 54m-50-29 6-27m10 37-36 3m685-53-111 72m54-37 1-30m-24 47 43 2" stroke="#258075" stroke-width="4"/>
+        </svg>
+    </aside>
+
+    <main class="auth-main">
+        <form id="connexion" class="auth-form" novalidate>
+            <div class="eyebrow">Espace administrateur</div>
+            <h1>Connexion</h1>
+            <p class="muted">Connectez-vous pour accéder à votre tableau de bord.</p>
+
+            <div class="field">
+                <label for="email">Adresse e-mail</label>
+                <div class="input-icon">
+                    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                        <rect x="2" y="4" width="20" height="16" rx="3"/><path d="m3 6 9 7 9-7"/>
+                    </svg>
+                    <input id="email" name="email" type="email" placeholder="nom@ecole.ma"
+                           autocomplete="username" required aria-describedby="erreur">
+                </div>
+            </div>
+            <div class="field">
+                <label for="password">Mot de passe</label>
+                <div class="input-icon">
+                    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                        <rect x="4" y="10" width="16" height="12" rx="3"/><path d="M7 10V7a5 5 0 0 1 10 0v3M12 15v2"/>
+                    </svg>
+                    <input id="password" name="password" type="password" placeholder="Votre mot de passe"
+                           autocomplete="current-password" required aria-describedby="erreur">
+                    <button type="button" id="voir" class="icon-button" aria-label="Afficher le mot de passe" aria-pressed="false">
+                        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="M2 12Q12-4 22 12 12 28 2 12Z"/><circle cx="12" cy="12" r="3"/>
+                            <path id="barre" d="M3 3l18 18" hidden/>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+            <p class="error" id="erreur" role="alert"></p>
+            <button class="btn submit" id="entrer" type="submit">
+                <span id="progression" class="spinner" hidden></span>
+                Se connecter
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>
+            </button>
+
+            <div class="demo" id="demo" hidden>
+                <div class="toolbar">
+                    <strong>Compte de démonstration</strong>
+                    <button type="button" id="remplir">Remplir</button>
+                </div>
+                <span id="demo-email">admin@ecole.ma</span> <span aria-hidden="true">·</span> <span id="demo-pass">admin123</span>
+            </div>
+        </form>
+    </main>
+    <script>
+        initialiserInterface();
+        const form = document.getElementById("connexion");
+        const email = form.elements.email;
+        const password = form.elements.password;
+        const erreur = document.getElementById("erreur");
+        const entrer = document.getElementById("entrer");
+        const voir = document.getElementById("voir");
+
+        try {
+            if (api.isLoggedIn()) location.replace("dashboard.html");
+        } catch {
+            erreur.textContent = "Autorisez le stockage local dans votre navigateur pour vous connecter.";
+        }
+
+        // Ne proposer les identifiants de test qu'en mode simulation.
+        document.getElementById("demo").hidden = !USE_MOCK;
+        document.getElementById("remplir").onclick = () => {
+            email.value = document.getElementById("demo-email").textContent;
+            password.value = document.getElementById("demo-pass").textContent;
+            effacerErreur();
+            entrer.focus();
+        };
+
+        voir.onclick = () => {
+            const afficher = password.type === "password";
+            password.type = afficher ? "text" : "password";
+            voir.setAttribute("aria-pressed", String(afficher));
+            document.getElementById("barre").toggleAttribute("hidden", !afficher);
+        };
+
+        function effacerErreur() {
+            erreur.textContent = "";
+            email.removeAttribute("aria-invalid");
+            password.removeAttribute("aria-invalid");
+        }
+
+        function signaler(champ, message) {
+            erreur.textContent = message;
+            champ.setAttribute("aria-invalid", "true");
+            champ.focus();
+        }
+
+        form.oninput = effacerErreur;
+        form.onsubmit = async event => {
+            event.preventDefault();
+            if (entrer.disabled) return;
+            effacerErreur();
+            if (!email.value.trim()) return signaler(email, "Saisissez votre adresse e-mail.");
+            if (!email.validity.valid) return signaler(email, "Saisissez une adresse e-mail valide.");
+            if (!password.value) return signaler(password, "Saisissez votre mot de passe.");
+
+            entrer.disabled = true;
+            document.getElementById("progression").hidden = false;
+            try {
+                await api.login(email.value, password.value);
+                location.replace("dashboard.html#bienvenue");
+            } catch (error) {
+                erreur.textContent = error.message;
+                entrer.disabled = false;
+                document.getElementById("progression").hidden = true;
+            }
+        };
+    </script>
+</body>
+</html>

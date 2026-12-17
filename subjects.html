@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Matières · EduGest</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="scolarite.js"></script>
+    <script src="api.js"></script>
+    <script src="ui.js"></script>
+</head>
+<body class="school" data-page="subjects.html">
+    <div class="workspace">
+        <main class="stack management">
+            <div class="toolbar page-title">
+                <h1>Matières <span id="nombre" class="badge"></span></h1>
+                <button type="button" class="btn" id="ajouter" disabled>
+                    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg>
+                    Ajouter une matière
+                </button>
+            </div>
+            <div id="attente" role="status"><span class="spinner"></span> Chargement…</div>
+            <div class="card toolbar" id="echec" hidden>
+                <p class="error" id="message-echec" role="alert"></p>
+                <button class="btn secondary" id="reessayer">Réessayer</button>
+            </div>
+            <section class="card register" id="registre" aria-label="Liste des matières" hidden>
+                <div class="filters">
+                    <div class="input-icon">
+                        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+                        <input id="recherche" type="search" aria-label="Rechercher" placeholder="Rechercher une matière…">
+                    </div>
+                    <span class="total-coeff">Total des coefficients <strong id="total"></strong></span>
+                </div>
+                <div class="table-wrap">
+                    <table class="records">
+                        <thead><tr><th scope="col">Matière</th><th scope="col">Coefficient</th><th scope="col">Poids dans la moyenne</th><th scope="col">Actions</th></tr></thead>
+                        <tbody id="liste"></tbody>
+                    </table>
+                </div>
+                <div class="empty" id="vide" hidden>
+                    <p id="aucun"></p>
+                    <button class="btn secondary" type="button" id="reset">Réinitialiser les filtres</button>
+                </div>
+                <p class="weight-info">Le poids indiqué suppose que toutes les matières sont notées. Seules les matières évaluées comptent dans la moyenne de chaque étudiant.</p>
+            </section>
+        </main>
+    </div>
+
+    <dialog id="edition" aria-labelledby="titre-edition">
+        <form class="stack" novalidate>
+            <h2 id="titre-edition">Ajouter une matière</h2>
+            <fieldset class="fields">
+                <div class="field wide">
+                    <label for="nom">Nom de la matière</label>
+                    <input id="nom" name="nom" placeholder="Ex. Algorithmique" required autofocus>
+                </div>
+                <div class="field wide">
+                    <label for="coefficient">Coefficient</label>
+                    <input id="coefficient" type="text" inputmode="decimal" name="coefficient" required
+                           aria-describedby="aide-coefficient">
+                    <small id="aide-coefficient">Nombre supérieur à zéro, par exemple 2 ou 1,5.</small>
+                </div>
+            </fieldset>
+            <p class="error" role="alert" hidden></p>
+            <div class="actions">
+                <button type="button" class="btn secondary">Annuler</button>
+                <button type="submit" class="btn">Enregistrer</button>
+            </div>
+        </form>
+    </dialog>
+    <script>
+        initialiserInterface();
+        const recherche = parId("recherche");
+        let matieres = [];
+        const gestion = preparerGestion(api.getSubjects, lignes => {
+            matieres = lignes;
+            parId("nombre").textContent = lignes.length;
+            afficher();
+        });
+
+        function afficher() {
+            // Même avec un filtre, le poids reste basé sur toutes les matières.
+            const total = matieres.reduce((somme, m) => somme + m.coefficient, 0);
+            parId("total").textContent = total.toLocaleString("fr-FR");
+            const liste = parId("liste");
+            liste.replaceChildren();
+            const filtre = normaliser(recherche.value);
+            for (const m of matieres) {
+                if (!normaliser(m.nom).includes(filtre)) continue;
+                const ligne = liste.insertRow();
+                const nom = ligne.insertCell();
+                const icone = document.querySelector('a[href="subjects.html"] svg').cloneNode(true);
+                const fond = creerElement("span", "avatar", "");
+                fond.append(icone);
+                nom.append(fond, creerElement("span", "identity", m.nom));
+
+                ligne.insertCell().textContent = m.coefficient.toLocaleString("fr-FR");
+                const poids = 100 * m.coefficient / total;
+                const groupe = creerElement("div", "weight", "");
+                const texte = poids.toLocaleString("fr-FR", { maximumFractionDigits: 1 }) + " %";
+                const barre = creerElement("span", "rail", "");
+                barre.style.setProperty("--valeur", poids + "%");
+                groupe.append(barre, texte);
+                ligne.insertCell().append(groupe);
+                ligne.insertCell().append(actionsLigne(m.nom,
+                    () => modifier(m),
+                    () => gestion.confirmer(m.nom, () => api.deleteSubject(m._id))
+                ));
+            }
+            parId("vide").hidden = liste.rows.length > 0;
+            parId("aucun").textContent = matieres.length ? "Aucune matière ne correspond à votre recherche." : "Aucune matière enregistrée.";
+            parId("reset").hidden = !matieres.length;
+        }
+
+        function modifier(matiere) {
+            const titre = matiere ? "Modifier la matière" : "Ajouter une matière";
+            const valeurs = matiere ? { nom: matiere.nom, coefficient: String(matiere.coefficient).replace(".", ",") } : { coefficient: 1 };
+            gestion.ouvrir(titre, valeurs, async data => {
+                const saisie = data.coefficient.trim().replace(",", ".");
+                if (!/^\d+(\.\d+)?$/.test(saisie)) throw new Error("Saisissez un coefficient positif, par exemple 1,5.");
+                data.coefficient = Number(saisie);
+                if (matiere) await api.updateSubject(matiere._id, data);
+                else await api.addSubject(data);
+                recherche.value = "";
+            });
+        }
+
+        parId("ajouter").onclick = () => modifier();
+        recherche.oninput = afficher;
+        parId("reset").onclick = () => {
+            recherche.value = "";
+            afficher();
+        };
+    </script>
+</body>
+</html>

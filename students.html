@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Étudiants · EduGest</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="scolarite.js"></script>
+    <script src="api.js"></script>
+    <script src="ui.js"></script>
+</head>
+<body class="school" data-page="students.html">
+    <div class="workspace">
+        <main class="stack management">
+            <div class="toolbar page-title">
+                <h1>Étudiants <span id="nombre" class="badge"></span></h1>
+                <button type="button" class="btn" id="ajouter" disabled>
+                    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg>
+                    Ajouter un étudiant
+                </button>
+            </div>
+            <div id="attente" role="status"><span class="spinner"></span> Chargement…</div>
+            <div class="card toolbar" id="echec" hidden>
+                <p class="error" id="message-echec" role="alert"></p>
+                <button class="btn secondary" id="reessayer">Réessayer</button>
+            </div>
+            <section class="card register" id="registre" aria-label="Liste des étudiants" hidden>
+                <div class="filters">
+                    <div class="input-icon">
+                        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+                        <input id="recherche" type="search" aria-label="Rechercher" placeholder="Nom, prénom, CNE ou e-mail…">
+                    </div>
+                    <select id="filtre" aria-label="Filtrer par filière">
+                        <option value="">Toutes les filières</option>
+                    </select>
+                </div>
+                <div class="table-wrap">
+                    <table class="records">
+                        <thead><tr><th scope="col">Étudiant</th><th scope="col">CNE</th><th scope="col">Filière</th><th scope="col">Inscription</th><th scope="col">Actions</th></tr></thead>
+                        <tbody id="liste"></tbody>
+                    </table>
+                </div>
+                <div class="empty" id="vide" hidden>
+                    <p id="aucun"></p>
+                    <button class="btn secondary" type="button" id="reset">Réinitialiser les filtres</button>
+                </div>
+                <div class="pagination" id="pagination">
+                    <span id="intervalle" role="status"></span>
+                    <div class="actions">
+                        <button class="icon-button" id="precedent" aria-label="Page précédente">
+                            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg>
+                        </button>
+                        <span id="numero"></span>
+                        <button class="icon-button" id="suivant" aria-label="Page suivante">
+                            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+                        </button>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <dialog id="edition" aria-labelledby="titre-edition">
+        <form class="stack" novalidate>
+            <h2 id="titre-edition">Ajouter un étudiant</h2>
+            <fieldset class="fields">
+                <div class="field">
+                    <label for="prenom">Prénom</label>
+                    <input id="prenom" name="prenom" autocomplete="given-name" required autofocus>
+                </div>
+                <div class="field">
+                    <label for="nom">Nom</label>
+                    <input id="nom" name="nom" autocomplete="family-name" required>
+                </div>
+                <div class="field wide">
+                    <label for="email">Adresse e-mail</label>
+                    <input type="email" id="email" name="email" autocomplete="email" required>
+                </div>
+                <div class="field">
+                    <label for="cne">CNE</label>
+                    <input id="cne" name="cne" placeholder="Ex. G140230001" required>
+                </div>
+                <div class="field">
+                    <label for="dateInscription">Date d’inscription</label>
+                    <input type="date" id="dateInscription" name="dateInscription" required>
+                </div>
+                <div class="field wide">
+                    <label for="filiere">Filière</label>
+                    <select id="filiere" name="filiere" required>
+                        <option value="">Choisissez une filière</option>
+                    </select>
+                </div>
+            </fieldset>
+            <p class="error" role="alert" hidden></p>
+            <div class="actions">
+                <button type="button" class="btn secondary">Annuler</button>
+                <button type="submit" class="btn">Enregistrer</button>
+            </div>
+        </form>
+    </dialog>
+    <script>
+        initialiserInterface();
+        const recherche = parId("recherche");
+        const filtre = parId("filtre");
+        const taillePage = 8;
+        let etudiants = [];
+        let page = 1;
+
+        for (const filiere of api.filieres) {
+            filtre.add(new Option(filiere, filiere));
+            parId("filiere").add(new Option(filiere, filiere));
+        }
+
+        const gestion = preparerGestion(api.getStudents, lignes => {
+            etudiants = lignes;
+            parId("nombre").textContent = lignes.length;
+            afficher();
+        });
+
+        function afficher() {
+            const mots = normaliser(recherche.value).split(/\s+/);
+            const selection = etudiants.filter(e => {
+                const texte = normaliser([e.prenom, e.nom, e.cne, e.email].join(" "));
+                return (!filtre.value || filtre.value === e.filiere) && mots.every(mot => texte.includes(mot));
+            });
+
+            const total = selection.length;
+            const pages = Math.ceil(total / taillePage);
+            page = Math.max(1, Math.min(page, pages));
+            const debut = (page - 1) * taillePage;
+            const fin = Math.min(debut + taillePage, total);
+            const liste = parId("liste");
+            liste.replaceChildren();
+            for (const e of selection.slice(debut, fin)) {
+                const nom = e.prenom + " " + e.nom;
+                const ligne = liste.insertRow();
+                const identite = ligne.insertCell();
+                const initiales = (e.prenom[0] + e.nom[0]).toUpperCase();
+                const avatar = creerElement("span", "avatar", initiales);
+                avatar.setAttribute("aria-hidden", "true");
+                const coordonnees = creerElement("div", "identity", nom);
+                coordonnees.append(creerElement("small", "muted", e.email));
+                identite.append(avatar, coordonnees);
+                ligne.insertCell().textContent = e.cne;
+                const couleur = "track-" + api.filieres.indexOf(e.filiere);
+                ligne.insertCell().append(creerElement("span", "badge " + couleur, e.filiere));
+                const date = new Date(e.dateInscription.slice(0, 10) + "T12:00:00");
+                ligne.insertCell().textContent = date.toLocaleDateString("fr-FR");
+                ligne.insertCell().append(actionsLigne(nom,
+                    () => modifier(e),
+                    () => gestion.confirmer(nom + " · " + e.cne, () => api.deleteStudent(e._id))
+                ));
+            }
+            parId("vide").hidden = total > 0;
+            parId("aucun").textContent = etudiants.length ? "Aucun étudiant ne correspond à votre recherche." : "Aucun étudiant inscrit.";
+            parId("reset").hidden = !etudiants.length;
+            parId("pagination").hidden = !total;
+            parId("intervalle").textContent = (debut + 1) + " – " + fin + " sur " + total;
+            parId("numero").textContent = page + " / " + pages;
+            parId("precedent").disabled = page === 1;
+            parId("suivant").disabled = page >= pages;
+        }
+
+        function modifier(etudiant) {
+            const valeurs = { ...etudiant, dateInscription: etudiant.dateInscription.slice(0, 10) };
+            gestion.ouvrir("Modifier l’étudiant", valeurs, data => api.updateStudent(etudiant._id, data));
+        }
+
+        parId("ajouter").onclick = () => {
+            const aujourdhui = new Date().toLocaleDateString("sv-SE");
+            gestion.ouvrir("Ajouter un étudiant", { dateInscription: aujourdhui, filiere: filtre.value }, async data => {
+                await api.addStudent(data);
+                filtre.value = recherche.value = "";
+                page = Math.ceil((etudiants.length + 1) / taillePage);
+            });
+        };
+
+        recherche.oninput = filtre.onchange = () => { page = 1; afficher(); };
+        parId("reset").onclick = () => {
+            recherche.value = filtre.value = "";
+            page = 1;
+            afficher();
+        };
+        parId("precedent").onclick = () => { page--; afficher(); };
+        parId("suivant").onclick = () => { page++; afficher(); };
+    </script>
+</body>
+</html>

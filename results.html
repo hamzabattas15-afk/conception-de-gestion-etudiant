@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Résultats · EduGest</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="scolarite.js"></script>
+    <script src="api.js"></script>
+    <script src="ui.js"></script>
+</head>
+<body class="school" data-page="results.html">
+    <div class="workspace">
+        <main class="stack management results">
+            <div class="print-brand">
+                <strong>EduGest</strong>
+                <span id="annee-impression"></span>
+                <span id="date-impression"></span>
+            </div>
+            <button type="button" class="back-link no-print" id="retour" hidden>
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>
+                Tous les résultats
+            </button>
+            <div class="toolbar page-title">
+                <h1 id="titre" tabindex="-1">Résultats</h1>
+                <button class="btn" type="button" id="imprimer" disabled>
+                    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M6 8V3h12v5M6 17H2v-7a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v7h-4M6 14h12v7H6zM17 11h1"/>
+                    </svg>
+                    <span id="action">Imprimer la liste</span>
+                </button>
+            </div>
+            <div id="attente" role="status"><span class="spinner"></span> Calcul des résultats…</div>
+            <div class="card toolbar" id="echec" hidden>
+                <p id="erreur" class="error" role="alert"></p>
+                <button type="button" class="btn secondary" id="reessayer">Réessayer</button>
+            </div>
+
+            <section class="card register" id="classe" aria-label="Résultats des étudiants" hidden>
+                <div class="filters no-print">
+                    <div class="input-icon">
+                        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+                        <input id="recherche" type="search" aria-label="Rechercher un étudiant" placeholder="Nom, prénom, CNE ou e-mail…">
+                    </div>
+                    <select id="filiere" aria-label="Filtrer par filière">
+                        <option value="">Toutes les filières</option>
+                    </select>
+                    <select id="ordre" aria-label="Trier les résultats">
+                        <option value="nom">Nom de A à Z</option>
+                        <option value="desc">Moyenne décroissante</option>
+                        <option value="asc">Moyenne croissante</option>
+                    </select>
+                </div>
+                <div class="decisions no-print" id="decisions" role="group" aria-label="Filtrer par résultat"></div>
+                <p class="print-filter" id="selection"></p>
+                <div class="table-wrap">
+                    <table class="results-table" aria-label="Moyennes pondérées et décisions">
+                        <thead>
+                            <tr>
+                                <th scope="col">Étudiant</th>
+                                <th scope="col">Filière</th>
+                                <th scope="col">Moyenne / 20</th>
+                                <th scope="col">Résultat</th>
+                                <th scope="col" class="no-print">Détail</th>
+                            </tr>
+                        </thead>
+                        <tbody id="liste"></tbody>
+                    </table>
+                </div>
+                <div class="empty" id="vide" hidden>
+                    <p id="aucun" role="status"></p>
+                    <button class="btn secondary" type="button" id="reset">Réinitialiser les filtres</button>
+                </div>
+                <p class="report-note">Admis à partir de 10 · Rattrapage de 8 à moins de 10 · Ajourné en dessous de 8.
+                    Seules les matières notées comptent dans la moyenne pondérée.</p>
+            </section>
+
+            <section id="bulletin" class="card register" aria-label="Relevé individuel" hidden>
+                <div class="report-head">
+                    <div>
+                        <h2 id="nom"></h2>
+                        <p class="muted" id="identite"></p>
+                    </div>
+                    <div class="report-score">
+                        <strong id="moyenne"></strong>
+                        <span id="decision"></span>
+                    </div>
+                </div>
+                <div class="table-wrap">
+                    <table class="marks" aria-label="Détail du calcul">
+                        <thead>
+                            <tr><th scope="col">Matière</th><th scope="col">Coef.</th><th scope="col">Note / 20</th><th scope="col">Points</th></tr>
+                        </thead>
+                        <tbody id="details"></tbody>
+                    </table>
+                </div>
+                <p class="report-note" id="calcul"></p>
+            </section>
+        </main>
+    </div>
+    <script>
+        initialiserInterface();
+        const recherche = parId("recherche");
+        const filiere = parId("filiere");
+        const ordre = parId("ordre");
+        const couleurs = {
+            "Admis": "success", "Rattrapage": "warning",
+            "Ajourné": "danger", "Non évalué": "neutral"
+        };
+        let resultats = [];
+        let filtre = "";
+        let dernierBouton;
+
+        for (const nom of api.filieres) filiere.add(new Option(nom, nom));
+
+        // Le classement se fait sur la valeur réelle, avant l'arrondi d'affichage.
+        function moyenneTexte(valeur) {
+            if (valeur === null) return "—";
+            const arrondi = valeur.toLocaleString("fr-FR", {
+                minimumFractionDigits: 2, maximumFractionDigits: 2
+            });
+            if (valeur < 10 && arrondi === "10,00") return "< 10,00";
+            if (valeur < 8 && arrondi === "8,00") return "< 8,00";
+            return arrondi;
+        }
+
+        function comparer(a, b) {
+            if (ordre.value !== "nom") {
+                if (a.moyenne === null && b.moyenne !== null) return 1;
+                if (b.moyenne === null && a.moyenne !== null) return -1;
+                if (a.moyenne !== b.moyenne) {
+                    return ordre.value === "asc" ? a.moyenne - b.moyenne : b.moyenne - a.moyenne;
+                }
+            }
+            return a.student.nom.localeCompare(b.student.nom, "fr") ||
+                a.student.prenom.localeCompare(b.student.prenom, "fr");
+        }
+
+        // Les compteurs intègrent la recherche et la filière sélectionnée.
+        for (const statut of ["", ...Object.keys(couleurs)]) {
+            const bouton = creerElement("button", "decision-filter", statut || "Tous");
+            bouton.type = "button";
+            bouton.value = statut;
+            bouton.append(creerElement("span", couleurs[statut] || "neutral", "0"));
+            bouton.onclick = () => { filtre = statut; afficher(); };
+            parId("decisions").append(bouton);
+        }
+
+        function afficher() {
+            const mots = normaliser(recherche.value).split(/\s+/);
+            const groupe = resultats.filter(({ student }) => {
+                const nom = normaliser([student.nom, student.prenom, student.email, student.cne].join(" "));
+                return (!filiere.value || filiere.value === student.filiere) && mots.every(mot => nom.includes(mot));
+            });
+            for (const bouton of parId("decisions").children) {
+                const statut = bouton.value;
+                bouton.setAttribute("aria-pressed", String(statut === filtre));
+                bouton.querySelector("span").textContent = statut
+                    ? groupe.filter(r => r.resultat === statut).length : groupe.length;
+            }
+            const lignes = groupe.filter(r => !filtre || r.resultat === filtre).sort(comparer);
+            parId("liste").replaceChildren();
+            for (const ligne of lignes) {
+                const e = ligne.student;
+                const tr = parId("liste").insertRow();
+                const identite = tr.insertCell();
+                const avatar = creerElement("span", "avatar", (e.prenom[0] + e.nom[0]).toUpperCase());
+                avatar.setAttribute("aria-hidden", "true");
+                identite.append(avatar, identiteEtudiant(e));
+                tr.insertCell().textContent = e.filiere;
+                tr.insertCell().textContent = moyenneTexte(ligne.moyenne);
+                tr.insertCell().append(creerElement("span", "badge " + couleurs[ligne.resultat], ligne.resultat));
+                const bouton = creerElement("button", "report-link", "Relevé");
+                bouton.type = "button";
+                bouton.setAttribute("aria-label", "Relevé de " + e.prenom + " " + e.nom);
+                bouton.onclick = () => ouvrirReleve(ligne, bouton);
+                const action = tr.insertCell();
+                action.className = "no-print";
+                action.append(bouton);
+            }
+            parId("imprimer").disabled = !lignes.length;
+            parId("vide").hidden = lignes.length > 0;
+            parId("aucun").textContent = resultats.length ? "Aucun résultat pour ces filtres." : "Aucun étudiant inscrit.";
+            parId("reset").hidden = !resultats.length;
+            parId("selection").textContent = [
+                filiere.value || "Toutes les filières", filtre, recherche.value.trim() ? "Recherche « " + recherche.value.trim() + " »" : "",
+                lignes.length + (lignes.length > 1 ? " étudiants" : " étudiant")
+            ].filter(Boolean).join(" · ");
+        }
+
+        function changerVue(individuel) {
+            parId("classe").hidden = individuel;
+            parId("bulletin").hidden = parId("retour").hidden = !individuel;
+            parId("action").textContent = individuel ? "Imprimer le relevé" : "Imprimer la liste";
+            parId("titre").textContent = individuel ? "Relevé de notes" : "Résultats";
+        }
+
+        function ouvrirReleve(ligne, bouton) {
+            dernierBouton = bouton;
+            const e = ligne.student;
+            parId("nom").textContent = e.prenom + " " + e.nom;
+            parId("identite").textContent = "CNE " + e.cne + " · " + e.filiere;
+            parId("moyenne").textContent = moyenneTexte(ligne.moyenne) + " / 20";
+            parId("decision").className = "badge " + couleurs[ligne.resultat];
+            parId("decision").textContent = ligne.resultat;
+            parId("details").replaceChildren();
+            const nombre = n => n.toLocaleString("fr-FR", { maximumFractionDigits: 8 });
+            for (const m of ligne.detail) {
+                const tr = parId("details").insertRow();
+                tr.insertCell().textContent = m.matiere;
+                tr.insertCell().textContent = nombre(m.coefficient);
+                tr.insertCell().textContent = m.valeur === null ? "—" : nombre(m.valeur);
+                tr.insertCell().textContent = m.valeur === null ? "—" : nombre(m.valeur * m.coefficient);
+            }
+            const sansNote = ligne.detail.some(m => m.valeur === null);
+            parId("calcul").textContent = ligne.moyenne === null
+                ? "Aucune note enregistrée. La moyenne ne peut pas encore être calculée."
+                : "Moyenne pondérée = " + nombre(ligne.points) + " points ÷ " + nombre(ligne.totalCoefficients)
+                    + " (somme des coefficients), soit " + moyenneTexte(ligne.moyenne) + " / 20."
+                    + (sansNote ? " Les matières sans note sont exclues du calcul." : "");
+            changerVue(true);
+            parId("titre").focus({ preventScroll: true });
+            window.scrollTo(0, 0);
+        }
+
+        async function charger() {
+            if (!api.requireAuth()) return;
+            parId("imprimer").disabled = true;
+            parId("echec").hidden = true;
+            parId("attente").hidden = false;
+            changerVue(false);
+            parId("classe").hidden = true;
+            try {
+                resultats = await api.getResults(true);
+                afficher();
+                parId("classe").hidden = false;
+            } catch (erreur) {
+                parId("erreur").textContent = erreur.message;
+                parId("echec").hidden = false;
+                notifier("Impossible de charger les résultats.", true);
+            } finally {
+                parId("attente").hidden = true;
+            }
+        }
+
+        recherche.oninput = filiere.onchange = ordre.onchange = afficher;
+        parId("reset").onclick = () => {
+            filtre = recherche.value = filiere.value = "";
+            afficher();
+            recherche.focus();
+        };
+        parId("retour").onclick = () => {
+            changerVue(false);
+            dernierBouton.focus();
+        };
+        parId("reessayer").onclick = charger;
+        parId("imprimer").onclick = () => window.print();
+        window.addEventListener("beforeprint", () => {
+            parId("annee-impression").textContent = "Année universitaire " + parId("annee").textContent;
+            parId("date-impression").textContent = "Édité le " + new Date().toLocaleDateString("fr-FR");
+        });
+        window.addEventListener("pageshow", event => { if (event.persisted) charger(); });
+        charger();
+    </script>
+</body>
+</html>
