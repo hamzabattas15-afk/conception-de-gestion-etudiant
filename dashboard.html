@@ -19,7 +19,7 @@
 
         <main class="stack">
             <div class="toolbar dashboard-heading">
-                <h1>Tableau de bord</h1>
+                <div><h1>Tableau de bord</h1><small>EEMCI · Technicien Spécialisé en Développement Informatique · 2ᵉ année</small></div>
                 <button class="btn secondary" id="actualiser" title="Actualiser les statistiques" aria-label="Actualiser les statistiques">
                     <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 10a9 9 0 0 0-16-4L3 9m0-6v6h6m-6 5a9 9 0 0 0 16 4l2-3m0 6v-6h-6"/></svg><span>Actualiser</span>
                 </button>
@@ -32,6 +32,14 @@
                     <article class="card metric ">
                         <span class="metric-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M2 21v-2q0-5 7-5t7 5v2m0-17a4 4 0 0 1 0 8m2 3q4 1 4 5v1"/></svg></span>
                         <div><h2>Étudiants inscrits</h2><p class="value" id="inscrits"></p></div>
+                    </article>
+                    <article class="card metric bleu">
+                        <span class="metric-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q8 3 2 4v15q6-1 10 2 4-3 10-2V4q-6-1-10 2v15"/></svg></span>
+                        <div><h2>Matières</h2><p class="value" id="matieres"></p></div>
+                    </article>
+                    <article class="card metric ocre">
+                        <span class="metric-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 7V4H5l8 8-8 8h14v-3"/></svg></span>
+                        <div><h2>Total des coefficients</h2><p class="value" id="coefficients"></p></div>
                     </article>
                     <article class="card metric bleu">
                         <span class="metric-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20V11m6 9V4m6 16v-7m6 7V8"/></svg></span>
@@ -52,7 +60,7 @@
                             <h2>Moyennes par matière</h2>
                             <small>Notes sur 20</small>
                         </div>
-                        <div class="subject-chart">
+                        <div class="subject-chart" id="graphe-notes">
                             <div id="barres" class="bar-list"></div>
                             <div id="zone-notes" hidden><canvas id="notes" aria-hidden="true"></canvas></div>
                         </div>
@@ -67,6 +75,7 @@
                             </div>
                             <ul id="legende"></ul>
                         </div>
+                        <p class="muted" id="bilan"></p>
                     </section>
                 </div>
                 <section class="card recent">
@@ -93,6 +102,9 @@
         const format = (nombre, decimales = 2) => nombre.toLocaleString("fr-FR", {
             maximumFractionDigits: decimales
         });
+        const moyenneTexte = n => n == null ? "—" : n.toLocaleString("fr-FR", {
+            minimumFractionDigits: 2, maximumFractionDigits: 2
+        });
         // Utiliser la même palette pour Chart.js et sa version hors connexion.
         const couleur = nom => getComputedStyle(document.documentElement).getPropertyValue(nom).trim();
         let graphiques = [];
@@ -100,18 +112,21 @@
 
         function indicateurs(stats) {
             const total = stats.nombreEtudiants;
-            const evalues = total - (stats.repartition["Non évalué"] || 0);
+            parId("matieres").textContent = stats.nombreMatieres;
+            parId("coefficients").textContent = format(stats.totalCoefficients, 8);
             parId("inscrits").textContent = total;
             parId("total").textContent = total;
             parId("unite").textContent = total > 1 ? "étudiants" : "étudiant";
-            parId("moyenne").textContent = stats.moyenneGenerale == null ? "—" : format(stats.moyenneGenerale);
+            parId("moyenne").textContent = moyenneTexte(stats.moyenneGenerale);
             if (stats.moyenneGenerale != null) {
                 const unite = document.createElement("small");
                 unite.textContent = " /20";
                 parId("moyenne").append(unite);
             }
-            parId("reussite").textContent = evalues ? format(100 * stats.repartition.Admis / evalues, 1) + " %" : "—";
+            parId("reussite").textContent = stats.tauxReussite == null ? "—" : format(stats.tauxReussite) + " %";
             parId("absents").textContent = total ? format(stats.tauxAbsence) + " %" : "—";
+            parId("bilan").textContent = stats.nombreNotes + " notes · " + stats.nombreAbsences +
+                " absences (" + stats.absencesJustifiees + " justifiées, " + stats.absencesNonJustifiees + " non justifiées)";
         }
 
         // Une moyenne par matière, en conservant les notes égales à zéro.
@@ -129,7 +144,15 @@
         function afficherNotes(lignes) {
             const liste = parId("barres");
             liste.replaceChildren();
-            parId("sans-notes").hidden = lignes.length > 0;
+            const avecNotes = lignes.some(ligne => ligne.moyenne !== null);
+            parId("sans-notes").hidden = avecNotes;
+            parId("graphe-notes").hidden = !avecNotes;
+            if (!avecNotes) {
+                parId("sans-notes").textContent = lignes.length
+                    ? "Les moyennes apparaîtront dès la première note enregistrée."
+                    : "Ajoutez une matière pour commencer la saisie des notes.";
+                return;
+            }
             for (const ligne of lignes) {
                 const nom = document.createElement("span");
                 nom.textContent = ligne.nom;
@@ -138,7 +161,7 @@
                 barre.className = "rail";
                 barre.style.setProperty("--valeur", (ligne.moyenne || 0) * 5 + "%");
                 const valeur = document.createElement("strong");
-                valeur.textContent = ligne.moyenne === null ? "—" : format(ligne.moyenne);
+                valeur.textContent = moyenneTexte(ligne.moyenne);
                 liste.append(nom, barre, valeur);
             }
             const actif = Boolean(window.Chart && lignes.length);
@@ -176,7 +199,7 @@
                 "Admis": couleur("--graphique"), "Rattrapage": "#f2b853",
                 "Ajourné": "#e77761", "Non évalué": "#b7c6c9"
             };
-            const labels = Object.keys(couleurs).filter(nom => nom !== "Non évalué" || stats.repartition[nom]);
+            const labels = Object.keys(couleurs);
             const valeurs = labels.map(nom => stats.repartition[nom] || 0);
             const total = stats.nombreEtudiants;
             const legende = parId("legende");
@@ -190,7 +213,7 @@
                 const nombre = document.createElement("strong");
                 nombre.textContent = valeurs[i];
                 const taux = document.createElement("small");
-                taux.textContent = format(part, 1) + " %";
+                taux.textContent = format(part) + " %";
                 item.append(nom, nombre, taux);
                 legende.append(item);
                 secteurs.push(couleurs[nom] + " " + position + "% " + (position + part) + "%");
@@ -276,6 +299,7 @@
         parId("actualiser").onclick = () => charger(true);
         parId("chartjs").addEventListener("load", dessiner);
         window.addEventListener("themechange", dessiner);
+        misesAJour?.addEventListener("message", () => charger());
         window.addEventListener("pageshow", event => { if (event.persisted) charger(); });
 
         if (api.isLoggedIn()) {

@@ -49,20 +49,9 @@ async function initialiser(db, config) {
     }
 
     if (vide && config.SEED_DEMO === "true") {
-        const donnees = seed();
-        // Remplacer les identifiants du jeu de démonstration par des ObjectId.
-        const ids = new Map();
-        for (const nom of collections) {
-            const documents = donnees[nom].map(ligne => {
-                const _id = new ObjectId();
-                ids.set(ligne._id, _id);
-                const document = { ...ligne, _id };
-                if (ligne.student) document.student = ids.get(ligne.student);
-                if (ligne.subject) document.subject = ids.get(ligne.subject);
-                return document;
-            });
-            await db.collection(nom).insertMany(documents);
-        }
+        // Sur une base vierge, seul le catalogue est proposé en option.
+        const matieres = seed().subjects.map(({ nom, coefficient }) => ({ nom, coefficient }));
+        await db.collection("subjects").insertMany(matieres);
     }
     await db.collection("users").insertOne({ email, password: await bcrypt.hash(password, 12) });
 }

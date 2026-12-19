@@ -13,7 +13,7 @@
     <div class="workspace">
         <main class="stack management results">
             <div class="print-brand">
-                <strong>EduGest</strong>
+                <strong>EduGest · EEMCI</strong>
                 <span id="annee-impression"></span>
                 <span id="date-impression"></span>
             </div>
@@ -172,6 +172,7 @@
                 tr.insertCell().append(creerElement("span", "badge " + couleurs[ligne.resultat], ligne.resultat));
                 const bouton = creerElement("button", "report-link", "Relevé");
                 bouton.type = "button";
+                bouton.dataset.etudiant = e._id;
                 bouton.setAttribute("aria-label", "Relevé de " + e.prenom + " " + e.nom);
                 bouton.onclick = () => ouvrirReleve(ligne, bouton);
                 const action = tr.insertCell();
@@ -200,7 +201,7 @@
             const e = ligne.student;
             parId("nom").textContent = e.prenom + " " + e.nom;
             parId("identite").textContent = "CNE " + e.cne + " · " + e.filiere;
-            parId("moyenne").textContent = moyenneTexte(ligne.moyenne) + " / 20";
+            parId("moyenne").textContent = ligne.moyenne === null ? "—" : moyenneTexte(ligne.moyenne) + " / 20";
             parId("decision").className = "badge " + couleurs[ligne.resultat];
             parId("decision").textContent = ligne.resultat;
             parId("details").replaceChildren();
@@ -259,7 +260,16 @@
             parId("annee-impression").textContent = "Année universitaire " + parId("annee").textContent;
             parId("date-impression").textContent = "Édité le " + new Date().toLocaleDateString("fr-FR");
         });
-        window.addEventListener("pageshow", event => { if (event.persisted) charger(); });
+        async function actualiser() {
+            const id = !parId("bulletin").hidden && dernierBouton?.dataset.etudiant;
+            await charger();
+            if (id && !parId("classe").hidden) {
+                const bouton = [...document.querySelectorAll(".report-link")].find(b => b.dataset.etudiant === id);
+                bouton?.click();
+            }
+        }
+        misesAJour?.addEventListener("message", actualiser);
+        window.addEventListener("pageshow", event => { if (event.persisted) actualiser(); });
         charger();
     </script>
 </body>

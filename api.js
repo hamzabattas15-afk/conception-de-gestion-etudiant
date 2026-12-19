@@ -14,7 +14,7 @@ if (fichierLocal) location.replace(pageConnexion);
 const api = (() => {
 
     // Clés utilisées dans localStorage
-    const DB = "ecole.v2";
+    const DB = "ecole.2026-2027";
     const TOKEN = USE_MOCK
         ? "ecole.demo.token"
         : "ecole.jwt";

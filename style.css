@@ -711,7 +711,7 @@ tbody tr:hover {
 .avatar { width: 35px; height: 35px; border-radius: 50%; font-size: .8rem; font-weight: 650; }
 .dashboard-heading .btn { min-height: 40px; font-size: .87rem; padding: 8px 15px; }
 .dashboard-heading h1 { font-size: clamp(1.55rem, 2.2vw, 2rem); }
-.school .stats { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+.school .stats { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
 .metric { gap: clamp(10px, 1vw, 20px); padding: 22px clamp(14px, 1.4vw, 28px); }
 .metric h2 { color: var(--secondaire); font-size: .85rem; font-weight: 500; }
 .metric .value { font-size: clamp(1.55rem, 2.1vw, 2rem); line-height: 1.24; margin-top: 5px; letter-spacing: -.04em; }
@@ -726,7 +726,7 @@ tbody tr:hover {
 .school .charts { grid-template-columns: minmax(0, 1.48fr) minmax(300px, 1fr); }
 .school h2:not(.metric h2) { letter-spacing: -.02em; font-size: 1.09rem; }
 .subject-chart {
-    --label: 36%;
+    --label: 46%;
     --score: 60px;
     position: relative;
     margin-top: 17px;
@@ -735,10 +735,12 @@ tbody tr:hover {
     display: grid;
     grid-template-columns: var(--label) 1fr var(--score);
     align-items: center;
-    grid-auto-rows: 43px;
+    grid-auto-rows: 54px;
     font-size: .87rem;
 }
-.bar-list span { text-overflow: ellipsis; white-space: nowrap; overflow: hidden; padding-right: 8px; }
+.bar-list span { white-space: normal; line-height: 1.2; overflow-wrap: anywhere; padding-right: 9px; }
+#bilan { margin-top: 20px; font-size: .86rem; line-height: 1.65; }
+#sans-notes { margin: 36px 0; text-align: center; }
 .bar-list strong { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
 .rail { height: 12px; border-radius: 8px; background: var(--rail); }
 .bar-list:not(.avec-chart) .rail::before {
@@ -788,7 +790,8 @@ tbody tr:hover {
     .school .stats { gap: 10px; }
     .metric { flex-direction: column; align-items: flex-start; padding: 16px; position: relative; }
     .metric-icon { width: 34px; height: 34px; font-size: 1rem; border-radius: 10px; }
-    .subject-chart { --label: 41%; --score: 48px; }
+    .subject-chart { --label: 50%; --score: 52px; }
+    .bar-list { grid-auto-rows: 70px; font-size: .82rem; }
 }
 @media (max-width: 900px) {
     .school .sidebar { display: grid; grid-template-columns: 1fr auto; padding: 8px 14px; }
@@ -811,16 +814,8 @@ tbody tr:hover {
     .metric { padding: 14px; }
     .metric h2 { font-size: .8rem; }
     .bar-list { font-size: .78rem; }
-    .subject-chart { --label: 42%; --score: 44px; }
-    .bar-list { grid-auto-rows: 60px; }
-    .bar-list span {
-        display: -webkit-box;
-        -webkit-box-orient: vertical;
-        -webkit-line-clamp: 3;
-        white-space: normal;
-        line-height: 1.2;
-        overflow-wrap: anywhere;
-    }
+    .subject-chart { --label: 54%; --score: 46px; }
+    .bar-list { grid-auto-rows: 68px; }
 }
 @media (max-width: 500px) {
     .result-chart { display: block; }
@@ -968,7 +963,7 @@ dialog [aria-busy="true"]::before {
 .gradebook th, .gradebook td {
     padding: 10px 8px;
     text-align: center;
-    min-width: 106px;
+    min-width: 158px;
     white-space: normal;
     overflow-wrap: anywhere;
 }
@@ -978,6 +973,7 @@ dialog [aria-busy="true"]::before {
     min-width: 188px;
     text-align: left;
     position: sticky;
+    z-index: 1;
     left: 0;
     padding-left: var(--espace);
     border-right: 1px solid var(--ligne);
@@ -1022,7 +1018,9 @@ dialog [aria-busy="true"]::before {
     .gradebook .identity { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
     .gradebook td { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-inline: 15px; }
     .gradebook td:nth-child(even) { border-right: 1px solid var(--ligne); }
-    .mobile-subject { display: inline; text-align: left; font-size: .85rem; }
+    .mobile-subject { display: inline; text-align: left; font-size: .85rem; min-width: 0; }
+    .mobile-subject small { display: block; }
+    .gradebook td .score { flex: none; }
 }
 @media (max-width: 760px) {
     :is([data-page="grades.html"], [data-page="absences.html"]) .filters { grid-template-columns: 1fr 1fr; }
@@ -1185,6 +1183,21 @@ dialog [aria-busy="true"]::before {
     .results .marks :is(th, td):nth-child(n) { padding-block: 8pt; font-size: 10pt; }
     .report-note, #calcul { font-size: 9pt; padding: 9pt 0 0; break-inside: avoid; }
     .results thead { display: table-header-group; }
+}
+
+/* Intitulés longs en deuxième année. */
+[data-page="subjects.html"] .identity { max-width: min(32vw, 460px); }
+.marks td:first-child { width: 48%; }
+dialog .field { min-width: 0; }
+dialog select { max-width: 100%; text-overflow: ellipsis; }
+@media screen and (max-width: 760px), screen and (min-width: 901px) and (max-width: 1060px) {
+    [data-page="subjects.html"] .identity { max-width: none; }
+    .gradebook td:nth-child(n) { min-width: 0; }
+}
+@media screen and (max-width: 480px) {
+    .marks td:first-child { width: 40%; }
+    .dashboard-heading { align-items: flex-start; flex-wrap: nowrap; }
+    .dashboard-heading .btn { flex-shrink: 0; }
 }
 
 /* Choix du thème commun à la connexion et à l'espace administrateur. */

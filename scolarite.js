@@ -1,121 +1,24 @@
 // Règles identiques pour le mode simulation et le serveur Express.
 const scolarite = (() => {
-    // Liste des filières
-    const filieres = [
-        "Développement Informatique",
-        "Administration des Réseaux Informatiques"
-    ];
+    const filieres = ["Développement Informatique"];
+    const anneeUniversitaire = "2026 – 2027";
 
-    // Les identifiants, dates, notes et absences sont des données de démonstration.
+    // EEMCI, deuxième année. Valeurs initiales provisoires, modifiables dans Matières.
+    // Aucun dossier étudiant ou relevé individuel dans les scripts publics.
     function seed() {
-        const noms = [
-            "Hamza Battas",
-            "Mehdi Mahtat",
-            "Zakaria Lahrech",
-            "Amin Khalkhal",
-            "Hadil Sadiki",
-            "Hiba Abdlaoui",
-            "Aya Chraibi",
-            "Omar El Fassi",
-            "Ghita Lahlou",
-            "Mehdi Ziani",
-            "Kenza Belhaj",
-            "Ilyas Ait Ali",
-            "Nour Mansouri",
-            "Adam Ouazzani",
-            "Zineb El Harrak",
-            "Anas Saidi",
-            "Rania Cherkaoui",
-            "Ayoub Bennis",
-            "Sara Amrani",
-            "Bilal Tahiri"
-        ];
-
-        // Création des étudiants
-        const students = noms.map((name, i) => {
-            const [prenom, ...suite] = name.split(" ");
-            return {
-                _id: "e" + i,
-                prenom: prenom,
-                nom: suite.join(" "),
-                email: name.toLowerCase()
-                    .replaceAll(" ", ".") + "@etu.ecole.ma",
-                cne: "G" + (140230001 + i),
-                filiere: i < 10 ? filieres[0] : filieres[1],
-                dateInscription: "2026-09-" + [10, 11, 14, 15, 16, 17, 18, 21, 22, 23][i % 10]
-            };
-        });
-
-        // Création des matières
         const subjects = [
-            ["Programmation structurée", 4],
-            ["Programmation orientée objet", 4],
-            ["Système de gestion de base de données", 3],
-            ["Conception et modélisation d'un système d'information", 3],
-            ["Mathématiques appliquées à l'informatique", 2],
-            ["Introduction aux réseaux informatiques", 2],
-            ["Communication en anglais", 2],
-            ["Communication interpersonnelle", 1]
-        ].map(([nom, coefficient], i) => ({
-            _id: "m" + i,
-            nom: nom,
-            coefficient: coefficient
-        }));
-        const grades = [];
-        const absences = [];
-
-        // Une ligne par étudiant, dans l'ordre des huit matières ci-dessus.
-        const notes = [
-            [16, 15.5, 14, 15, 13, 12.5, 16, 14],
-            [13, 14, 12.5, 11, 10, 13, 14.5, 15],
-            [14, 12, 15, 11.5, 13, 14, 10, 12],
-            [12, 11.5, 10, 13, 9, 12, 11, 14],
-            [15, 16, 17, 14, 15.5, 12, 16, 17],
-            [13.5, 14, 12, 15, 11, 10.5, 15, 16],
-            [11, 12, 14, 10, 8.5, 11, 12, 13],
-            [8, 7.5, 9, 10, 6, 10, 12, 11],
-            [12, 13, 11, 10.5, 14, 12, 13, 15],
-            [6, 5, 7, 8, 4.5, 9, 10, 8],
-            [14, 11, 15, 12.5, 13, 17, 14, 15],
-            [7, 8, 9.5, 8, 9, 12, 10, 11],
-            [10, 9.5, 11, 10, 12, 14, 13, 11],
-            [11.5, 12, 13, 14, 10, 16, 11, 14],
-            [8.5, 9, 7, 9, 8, 11, 10, 12],
-            [7, 5.5, 6, 7, 5, 9, 8, 10],
-            [12, 11.5, 14, 13, 12, 15, 14, 16],
-            [5.5, 7, 6.5, 8, 6, 10, 9, 8],
-            [9, 8, 10, 8.5, 7, 12, 11, 10],
-            [7, 9.5, 8, 9, 8, 10.5, 12, 11]
-        ];
-
-        // Génération des notes et des absences
-        students.forEach((student, i) => {
-            subjects.forEach((subject, j) => {
-                const valeur = notes[i][j];
-                grades.push({
-                    _id: "g" + grades.length,
-                    student: student._id,
-                    subject: subject._id,
-                    valeur: valeur
-                });
-                if ((i + j * 3) % 7 === 0) {
-                    absences.push({
-                        _id: "a" + absences.length,
-                        student: student._id,
-                        subject: subject._id,
-                        date: "2026-11-" +
-                            [10, 11, 12, 13, 16, 17, 19, 20][j],
-                        justifiee: i % 2 === 0
-                    });
-                }
-            });
-        });
-        return {
-            students,
-            subjects,
-            grades,
-            absences
-        };
+            ["Applications Hypermédias", 3],
+            ["SGBD II", 4],
+            ["Programmation de Sites Web Dynamiques", 4],
+            ["Initiation à la Gestion de Projets Informatiques", 2],
+            ["Assistance Technique à la Clientèle", 2],
+            ["Communication Professionnelle en Français", 2],
+            ["Programmation Événementielle", 3],
+            ["Communication Professionnelle en Anglais", 2],
+            ["Programmation Client-Serveur", 4],
+            ["Production de Documents", 1]
+        ].map(([nom, coefficient], i) => ({ _id: "m" + i, nom, coefficient }));
+        return { students: [], subjects, grades: [], absences: [] };
     }
 
     // Vérification des champs communs aux deux modes.
@@ -287,7 +190,7 @@ const scolarite = (() => {
             0
         );
 
-        // Hypothèse de simulation :
+        // Estimation en l'absence de calendrier des cours.
         // au moins 6 séances par matière.
         // Une date distincte représente une séance.
         let seances = 0;
@@ -302,6 +205,13 @@ const scolarite = (() => {
         }
         return {
             nombreEtudiants: rows.length,
+            nombreMatieres: db.subjects.length,
+            totalCoefficients: db.subjects.reduce((total, m) => total + m.coefficient, 0),
+            nombreNotes: db.grades.length,
+            nombreAbsences: db.absences.length,
+            absencesJustifiees: db.absences.filter(a => a.justifiee).length,
+            absencesNonJustifiees: db.absences.filter(a => !a.justifiee).length,
+            tauxReussite: evalues.length ? 100 * repartition.Admis / evalues.length : null,
             moyenneGenerale: evalues.length
                 ? somme / evalues.length
                 : null,
@@ -312,7 +222,7 @@ const scolarite = (() => {
         };
     }
 
-    return { filieres, seed, validate, check, calculerResultats, calculerStats };
+    return { filieres, anneeUniversitaire, seed, validate, check, calculerResultats, calculerStats };
 })();
 
 // Node.js importe ces fonctions avec require(). Dans le navigateur, le script expose scolarite.

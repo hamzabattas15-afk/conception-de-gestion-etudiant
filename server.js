@@ -85,7 +85,7 @@ async function demarrer() {
     const port = Number(process.env.PORT || 3001);
     const secret = process.env.JWT_SECRET;
     if (!secret || secret.length < 32) throw new Error("JWT_SECRET doit contenir au moins 32 caractères dans .env.");
-    const client = new MongoClient(process.env.MONGODB_URI || "mongodb://127.0.0.1:27017/edugest", {
+    const client = new MongoClient(process.env.MONGODB_URI || "mongodb://127.0.0.1:27017/edugest_v2", {
         serverSelectionTimeoutMS: 5000
     });
     try {

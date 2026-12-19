@@ -1,5 +1,7 @@
 // Éléments communs aux pages de l'espace administrateur.
 const parId = id => document.getElementById(id);
+// Avertir les tableaux déjà ouverts après un enregistrement réussi dans un autre onglet.
+const misesAJour = typeof BroadcastChannel === "function" ? new BroadcastChannel("edugest.scolarite") : null;
 
 // Appliquer le thème avant le premier affichage, même sur la page de connexion.
 const cleTheme = "edugest.theme";
@@ -125,8 +127,7 @@ function initialiserNavigation(page) {
     });
 
     const maintenant = new Date();
-    const debut = maintenant.getFullYear() - (maintenant.getMonth() < 8 ? 1 : 0);
-    parId("annee").textContent = debut + " – " + (debut + 1);
+    parId("annee").textContent = scolarite.anneeUniversitaire;
     parId("date").textContent = maintenant.toLocaleDateString("fr-FR", { dateStyle: "full" });
     parId("quitter").onclick = api.logout;
     window.addEventListener("storage", () => api.requireAuth());
@@ -257,6 +258,7 @@ function preparerGestion(lire, afficher) {
                 const resultat = operation();
                 champs.disabled = true;
                 await resultat;
+                misesAJour?.postMessage("actualiser");
                 fenetre.close();
                 notifier(fenetre === edition ? "Enregistrement réussi." : "Suppression effectuée.");
                 await charger();

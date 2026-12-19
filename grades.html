@@ -38,7 +38,7 @@
                     </select>
                 </div>
                 <div class="grade-guidance">
-                    <span>Cliquez sur une note pour la modifier ou sur <strong>+</strong> pour en saisir une.</span>
+                    <span>Cliquez sur une note pour la modifier ou sur une case vide pour en saisir une.</span>
                     <div class="key"><span>10 à 20</span><span>8 à moins de 10</span><span>Moins de 8</span></div>
                 </div>
                 <div class="table-wrap">
@@ -149,7 +149,7 @@
                 for (const m of colonnes) {
                     const note = trouverNote(e._id, m._id);
                     const cellule = ligne.insertCell();
-                    const valeur = note ? formatNote(note.valeur) : "+";
+                    const valeur = note ? formatNote(note.valeur) : "";
                     const couleur = !note ? "missing" : note.valeur >= 10 ? "success" : note.valeur >= 8 ? "warning" : "danger";
                     const bouton = creerElement("button", "score " + couleur, valeur);
                     bouton.type = "button";
@@ -157,7 +157,9 @@
                     bouton.title = description + " · " + e.prenom + " " + e.nom + " · " + m.nom;
                     bouton.setAttribute("aria-label", bouton.title);
                     bouton.onclick = () => ouvrirNote(e._id, m._id);
-                    cellule.append(creerElement("span", "mobile-subject", m.nom), bouton);
+                    const libelle = creerElement("span", "mobile-subject", m.nom);
+                    libelle.append(creerElement("small", "muted", "Coef. " + m.coefficient.toLocaleString("fr-FR")));
+                    cellule.append(libelle, bouton);
                 }
             }
         }
